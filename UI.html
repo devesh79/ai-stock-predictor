@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Stock Direction Predictor</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f8;
+      margin: 0;
+      padding: 0;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 60px auto;
+      background: #ffffff;
+      padding: 30px;
+      border-radius: 14px;
+      box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
+    }
+
+    h1 {
+      text-align: center;
+      color: #222;
+      margin-bottom: 10px;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #666;
+      margin-bottom: 30px;
+    }
+
+    label {
+      font-weight: bold;
+      display: block;
+      margin-bottom: 8px;
+      color: #333;
+    }
+
+    input {
+      width: 100%;
+      padding: 14px;
+      font-size: 16px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      box-sizing: border-box;
+      margin-bottom: 18px;
+      text-transform: uppercase;
+    }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      font-size: 16px;
+      font-weight: bold;
+      color: white;
+      background: #2563eb;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #1d4ed8;
+    }
+
+    button:disabled {
+      background: #94a3b8;
+      cursor: not-allowed;
+    }
+
+    .result {
+      margin-top: 30px;
+      padding: 22px;
+      border-radius: 10px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      display: none;
+    }
+
+    .result h2 {
+      margin-top: 0;
+      color: #111827;
+    }
+
+    .plain-text {
+      font-size: 17px;
+      line-height: 1.6;
+      color: #374151;
+    }
+
+    .up {
+      color: #15803d;
+      font-weight: bold;
+    }
+
+    .down {
+      color: #b91c1c;
+      font-weight: bold;
+    }
+
+    .error {
+      margin-top: 20px;
+      padding: 14px;
+      border-radius: 8px;
+      background: #fee2e2;
+      color: #991b1b;
+      display: none;
+    }
+
+    .details {
+      margin-top: 18px;
+      font-size: 14px;
+      color: #555;
+      background: #ffffff;
+      border-radius: 8px;
+      padding: 14px;
+      border: 1px solid #e5e7eb;
+      overflow-x: auto;
+    }
+
+    table {
+      min-width: 1050px;
+    }
+
+    th, td {
+      white-space: nowrap;
+    }
+
+    td:last-child,
+    th:last-child {
+      white-space: normal;
+    }
+
+    @media (max-width: 768px) {
+      .container {
+        margin: 20px 10px;
+        padding: 18px;
+      }
+
+      h1 {
+        font-size: 24px;
+      }
+
+      .plain-text {
+        font-size: 15px;
+      }
+    }
+
+    .disclaimer {
+      margin-top: 20px;
+      font-size: 13px;
+      color: #777;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>AI Stock Direction Predictor</h1>
+    <p class="subtitle">Enter a stock ticker and get a plain-English prediction.</p>
+
+    <label for="tickerInput">Stock Ticker</label>
+    <input id="tickerInput" type="text" placeholder="Example: AAPL, NVDA, TSLA" />
+
+    <button id="predictButton" onclick="predictStock()">Predict Direction</button>
+
+    <button style="margin-top:12px;background:#475569;" onclick="loadHistory()">Load Prediction History</button>
+
+    <button style="margin-top:12px;background:#059669;" onclick="scanSP500()">Scan S&P 500 Top 5 Stocks</button>
+
+    <div id="errorBox" class="error"></div>
+
+    <div id="resultBox" class="result">
+      <h2>Prediction Result</h2>
+      <p id="plainResult" class="plain-text"></p>
+      <div id="detailsBox" class="details"></div>
+    </div>
+
+    <div id="scannerBox" class="result" style="display:block;">
+      <h2>S&P 500 Scanner</h2>
+      <div id="scannerContent" class="details">
+        Click "Scan S&P 500 Top 5 Stocks" to find strongest model predictions.
+      </div>
+    </div>
+
+    <div id="historyBox" class="result" style="display:block;">
+      <h2>Prediction History</h2>
+      <div class="details" style="margin-bottom:12px;">
+        <label for="historyTickerFilter">Ticker Filter (Optional)</label>
+        <input id="historyTickerFilter" type="text" placeholder="Leave empty for all" oninput="renderHistoryTable()" />
+
+        <label for="historyDateFilter">Date Filter</label>
+        <input id="historyDateFilter" type="date" onchange="renderHistoryTable()" />
+
+        <label for="historyPredictionFilter">Prediction Filter</label>
+        <select id="historyPredictionFilter" onchange="renderHistoryTable()" style="width:100%;padding:12px;margin-bottom:18px;border:1px solid #ccc;border-radius:8px;">
+          <option value="ALL">All</option>
+          <option value="UP">UP</option>
+          <option value="DOWN">DOWN</option>
+        </select>
+
+        <label for="historyStatusFilter">Result Status Filter</label>
+        <select id="historyStatusFilter" onchange="renderHistoryTable()" style="width:100%;padding:12px;margin-bottom:18px;border:1px solid #ccc;border-radius:8px;">
+          <option value="ALL">All</option>
+          <option value="CORRECT">Correct</option>
+          <option value="WRONG">Wrong</option>
+          <option value="PENDING">Pending</option>
+        </select>
+
+        <label for="historySourceFilter">Source Filter</label>
+        <select id="historySourceFilter" onchange="renderHistoryTable()" style="width:100%;padding:12px;margin-bottom:0;border:1px solid #ccc;border-radius:8px;"> onchange="renderHistoryTable()" style="width:100%;padding:12px;margin-bottom:0;border:1px solid #ccc;border-radius:8px;">
+          <option value="ALL">All</option>
+          <option value="manual">Manual Search</option>
+          <option value="sp500_scanner">S&P 500 Scanner</option>
+        </select>
+      </div>
+      <div id="historyContent" class="details">
+        Click "Load Prediction History" to view saved predictions.
+      </div>
+    </div>
+
+    <p class="disclaimer">
+      Educational project only. This is not financial advice.
+    </p>
+  </div>
+
+  <script>
+    async function predictStock() {
+      const tickerInput = document.getElementById("tickerInput");
+      const button = document.getElementById("predictButton");
+      const resultBox = document.getElementById("resultBox");
+      const plainResult = document.getElementById("plainResult");
+      const detailsBox = document.getElementById("detailsBox");
+      const errorBox = document.getElementById("errorBox");
+
+      const ticker = tickerInput.value.trim().toUpperCase();
+
+      resultBox.style.display = "none";
+      errorBox.style.display = "none";
+      errorBox.innerText = "";
+
+      if (!ticker) {
+        errorBox.innerText = "Please enter a stock ticker, for example AAPL or NVDA.";
+        errorBox.style.display = "block";
+        return;
+      }
+
+      button.disabled = true;
+      button.innerText = "Analyzing...";
+
+      try {
+        const response = await fetch("http://127.0.0.1:8000/predict", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({ ticker: ticker })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.detail || "Something went wrong while predicting.");
+        }
+
+        const prediction = data.prediction || data.prediction?.prediction || data;
+        const direction = prediction.prediction;
+        const confidence = prediction.confidence;
+        const latestClose = prediction.latest_close;
+        const bertScore = prediction.bert_sentiment_score;
+        const estimatedPercentMove = prediction.estimated_percent_move;
+        const estimatedPriceMove = prediction.estimated_price_move;
+        const estimatedTargetPrice = prediction.estimated_target_price;
+        const bertContent = data.web_content_used || "No news content available.";
+        const features = prediction.features_used || {};
+
+        const directionClass = direction === "UP" ? "up" : "down";
+        const directionText = direction === "UP" ? "move upward" : "move downward";
+
+        plainResult.innerHTML = `
+          Based on the latest market data and financial news sentiment, the model predicts that
+          <strong>${ticker}</strong> may <span class="${directionClass}">${directionText}</span> in the short term.
+          The estimated move is <strong>${estimatedPercentMove !== undefined ? estimatedPercentMove + "%" : "not available"}</strong>,
+          which is approximately <strong>${estimatedPriceMove !== undefined ? "$" + estimatedPriceMove : "not available"}</strong>.
+          The estimated target price is <strong>${estimatedTargetPrice !== undefined ? "$" + estimatedTargetPrice : "not available"}</strong>.
+          Model confidence is <strong>${Math.round(confidence * 100)}%</strong>.
+        `;
+
+        detailsBox.innerHTML = `
+          <strong>Latest Market Data:</strong><br/>
+          Latest close price: ${latestClose !== undefined ? "$" + latestClose : "Not available"}<br/>
+          Day return: ${features.return ?? "N/A"}<br/>
+          5-Day Moving Average (MA5): ${features.ma5 ?? "N/A"}<br/>
+          20-Day Moving Average (MA20): ${features.ma20 ?? "N/A"}<br/>
+          Volatility: ${features.volatility ?? "N/A"}<br/>
+          Volume change: ${features.volume_change ?? "N/A"}<br/><br/>
+
+          <strong>AI Prediction:</strong><br/>
+          Predicted Direction: ${direction}<br/>
+          Estimated Percent Move: ${estimatedPercentMove !== undefined ? estimatedPercentMove + "%" : "N/A"}<br/>
+          Estimated Price Move: ${estimatedPriceMove !== undefined ? "$" + estimatedPriceMove : "N/A"}<br/>
+          Estimated Target Price: ${estimatedTargetPrice !== undefined ? "$" + estimatedTargetPrice : "N/A"}<br/>
+          Model Confidence: ${confidence}<br/>
+          FinBERT Sentiment Score: ${bertScore !== undefined ? bertScore : "Not available"}<br/><br/>
+
+          <strong>News Content Sent To FinBERT:</strong><br/>
+          <div style="margin-top:10px;padding:12px;background:#f1f5f9;border-radius:8px;line-height:1.5;max-height:220px;overflow:auto;white-space:pre-wrap;">
+            ${bertContent}
+          </div>
+        `;
+
+        resultBox.style.display = "block";
+      } catch (error) {
+        errorBox.innerText = error.message;
+        errorBox.style.display = "block";
+      } finally {
+        button.disabled = false;
+        button.innerText = "Predict Direction";
+      }
+    }
+
+    async function scanSP500() {
+      const scannerContent = document.getElementById("scannerContent");
+      const errorBox = document.getElementById("errorBox");
+
+      scannerContent.innerHTML = "Scanning S&P 500 stocks... This may take a few minutes.";
+      errorBox.style.display = "none";
+
+      try {
+        const response = await fetch("http://127.0.0.1:8000/scan-sp500?limit=5");
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.detail || "Unable to scan S&P 500 stocks.");
+        }
+
+        const results = data.results || [];
+
+        if (results.length === 0) {
+          scannerContent.innerHTML = "No scan results found.";
+          return;
+        }
+
+        let html = `
+          <table style="width:100%;border-collapse:collapse;font-size:13px;">
+            <thead>
+              <tr style="background:#e5e7eb;">
+                <th style="padding:8px;border:1px solid #d1d5db;">Rank</th>
+                <th style="padding:8px;border:1px solid #d1d5db;">Ticker</th>
+                <th style="padding:8px;border:1px solid #d1d5db;">Base Price</th>
+                <th style="padding:8px;border:1px solid #d1d5db;">Direction</th>
+                <th style="padding:8px;border:1px solid #d1d5db;">Confidence</th>
+                <th style="padding:8px;border:1px solid #d1d5db;">Est. Move</th>
+                <th style="padding:8px;border:1px solid #d1d5db;">Target Price</th>
+                <th style="padding:8px;border:1px solid #d1d5db;">Reason</th>
+              </tr>
+            </thead>
+            <tbody>
+        `;
+
+        results.forEach((item, index) => {
+          const directionClass = item.prediction === "UP" ? "up" : "down";
+          html += `
+            <tr>
+              <td style="padding:8px;border:1px solid #d1d5db;">${index + 1}</td>
+              <td style="padding:8px;border:1px solid #d1d5db;font-weight:bold;">${item.ticker}</td>
+              <td style="padding:8px;border:1px solid #d1d5db;font-weight:bold;">${item.today_close !== undefined ? "$" + item.today_close : item.latest_close !== undefined ? "$" + item.latest_close : "N/A"}</td>
+              <td style="padding:8px;border:1px solid #d1d5db;" class="${directionClass}">${item.prediction}</td>
+              <td style="padding:8px;border:1px solid #d1d5db;">${Math.round(item.confidence * 100)}%</td>
+              <td style="padding:8px;border:1px solid #d1d5db;">${item.estimated_percent_move}%</td>
+              <td style="padding:8px;border:1px solid #d1d5db;">$${item.estimated_target_price}</td>
+              <td style="padding:8px;border:1px solid #d1d5db;">${item.reason || "Model signal based on technical indicators and sentiment."}</td>
+            </tr>
+          `;
+        });
+
+        html += `
+            </tbody>
+          </table>
+        `;
+
+        scannerContent.innerHTML = html;
+
+      } catch (error) {
+        scannerContent.innerHTML = "Scan failed.";
+        errorBox.innerText = error.message;
+        errorBox.style.display = "block";
+      }
+    }
+
+    let predictionHistoryData = [];
+
+    function renderHistoryTable() {
+      const historyContent = document.getElementById("historyContent");
+      const tickerFilter = document.getElementById("historyTickerFilter").value.trim().toUpperCase();
+      const dateFilter = document.getElementById("historyDateFilter").value;
+      const predictionFilter = document.getElementById("historyPredictionFilter").value;
+      const statusFilter = document.getElementById("historyStatusFilter").value;
+      const sourceFilter = document.getElementById("historySourceFilter").value;
+
+      let history = predictionHistoryData || [];
+
+      history = history.filter(item => {
+        const prediction = item.prediction || {};
+        const ticker = item.ticker || "";
+        const predDirection = prediction.prediction || "";
+        const source = item.source || "manual";
+
+        const status = item.was_correct === true
+          ? "CORRECT"
+          : item.was_correct === false
+            ? "WRONG"
+            : "PENDING";
+
+        const tickerMatch = !tickerFilter || ticker.includes(tickerFilter);
+        const dateMatch = !dateFilter || (item.saved_at && item.saved_at.startsWith(dateFilter));
+        const predictionMatch = predictionFilter === "ALL" || predDirection === predictionFilter;
+        const statusMatch = statusFilter === "ALL" || status === statusFilter;
+        const sourceMatch = sourceFilter === "ALL" || source === sourceFilter;
+
+        return tickerMatch && dateMatch && predictionMatch && statusMatch && sourceMatch;
+      });
+
+      if (!history || history.length === 0) {
+        historyContent.innerHTML = "No matching prediction history found.";
+        return;
+      }
+
+      let html = `
+          <table style="width:100%;border-collapse:collapse;font-size:13px;">
+            <thead>
+              <tr style="background:#e5e7eb;">
+                <th style="padding:8px;border:1px solid #d1d5db;">Ticker</th>
+                <th style="padding:8px;border:1px solid #d1d5db;">Base Price</th>
+                <th style="padding:8px;border:1px solid #d1d5db;">Prediction</th>
+                <th style="padding:8px;border:1px solid #d1d5db;">Confidence</th>
+                <th style="padding:8px;border:1px solid #d1d5db;">Est. Move</th>
+                <th style="padding:8px;border:1px solid #d1d5db;">Est. Price</th>
+                <th style="padding:8px;border:1px solid #d1d5db;">Actual</th>
+                <th style="padding:8px;border:1px solid #d1d5db;">Actual Price</th>
+                <th style="padding:8px;border:1px solid #d1d5db;">Correct?</th>
+                <th style="padding:8px;border:1px solid #d1d5db;">Source</th>
+                <th style="padding:8px;border:1px solid #d1d5db;">Saved At</th>
+              </tr>
+            </thead>
+            <tbody>
+        `;
+
+      history.slice().reverse().forEach(item => {
+        const prediction = item.prediction || {};
+        const ticker = item.ticker || "N/A";
+        const basePrice = item.today_close !== undefined
+          ? "$" + item.today_close
+          : prediction.latest_close !== undefined
+            ? "$" + prediction.latest_close
+            : "N/A";
+        const predDirection = prediction.prediction || "N/A";
+        const confidence = prediction.confidence !== undefined ? Math.round(prediction.confidence * 100) + "%" : "N/A";
+        const estMove = prediction.estimated_percent_move !== undefined ? prediction.estimated_percent_move + "%" : "N/A";
+        const estPrice = prediction.estimated_target_price !== undefined ? "$" + prediction.estimated_target_price : "N/A";
+        const actual = item.actual_direction || "Pending";
+        const actualPrice = item.next_close !== undefined ? "$" + item.next_close : "Pending";
+        const correct = item.was_correct === true ? "Yes" : item.was_correct === false ? "No" : "Pending";
+        const source = item.source || "manual";
+        const savedAt = item.saved_at ? new Date(item.saved_at).toLocaleString() : "N/A";
+
+        const predClass = predDirection === "UP" ? "up" : "down";
+        const correctColor = correct === "Yes" ? "#15803d" : correct === "No" ? "#b91c1c" : "#64748b";
+
+        html += `
+            <tr>
+              <td style="padding:8px;border:1px solid #d1d5db;font-weight:bold;">${ticker}</td>
+              <td style="padding:8px;border:1px solid #d1d5db;">${basePrice}</td>
+              <td style="padding:8px;border:1px solid #d1d5db;" class="${predClass}">${predDirection}</td>
+              <td style="padding:8px;border:1px solid #d1d5db;">${confidence}</td>
+              <td style="padding:8px;border:1px solid #d1d5db;">${estMove}</td>
+              <td style="padding:8px;border:1px solid #d1d5db;">${estPrice}</td>
+              <td style="padding:8px;border:1px solid #d1d5db;">${actual}</td>
+              <td style="padding:8px;border:1px solid #d1d5db;">${actualPrice}</td>
+              <td style="padding:8px;border:1px solid #d1d5db;color:${correctColor};font-weight:bold;">${correct}</td>
+              <td style="padding:8px;border:1px solid #d1d5db;">${source}</td>
+              <td style="padding:8px;border:1px solid #d1d5db;">${savedAt}</td>
+            </tr>
+          `;
+      });
+
+      html += `
+            </tbody>
+          </table>
+        `;
+
+      historyContent.innerHTML = html;
+    }
+
+    async function loadHistory() {
+      const historyContent = document.getElementById("historyContent");
+      const errorBox = document.getElementById("errorBox");
+
+      historyContent.innerHTML = "Loading history...";
+      errorBox.style.display = "none";
+
+      try {
+        const response = await fetch("http://127.0.0.1:8000/history");
+        const history = await response.json();
+        predictionHistoryData = history;
+
+        if (!response.ok) {
+          throw new Error("Unable to load prediction history.");
+        }
+
+        if (!history || history.length === 0) {
+          historyContent.innerHTML = "No prediction history found yet.";
+          return;
+        }
+
+        renderHistoryTable();
+
+      } catch (error) {
+        historyContent.innerHTML = "Failed to load history.";
+        errorBox.innerText = error.message;
+        errorBox.style.display = "block";
+      }
+    }
+  </script>
+</body>
+</html>

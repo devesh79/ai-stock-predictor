@@ -1,0 +1,11 @@
+fastapi
+uvicorn[standard]
+pandas
+numpy<2
+scikit-learn
+yfinance
+joblib
+requests
+certifi
+torch==2.2.2
+transformers==4.37.2

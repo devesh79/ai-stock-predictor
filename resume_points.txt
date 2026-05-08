@@ -1,0 +1,17 @@
+AI STOCK MARKET PREDICTOR - RESUME POINTS
+
+- Built an end-to-end AI stock prediction system using Python, FastAPI, and machine learning
+- Integrated FinBERT NLP model to analyze financial news sentiment for enhanced predictions
+- Developed dual-model architecture: classification (UP/DOWN) and regression (% price movement)
+- Implemented feature engineering using technical indicators (MA5, MA20, volatility, volume trends)
+- Designed real-time S&P 500 scanner to identify top trading signals
+- Created interactive frontend dashboard with prediction insights and filtering capabilities
+- Built a self-learning feedback loop that evaluates predictions against actual market data
+- Automated retraining pipeline to improve model accuracy over time
+- Improved explainability by generating human-readable reasoning for predictions
+
+The system uses FinBERT, a domain-specific NLP model, to extract sentiment from financial news and convert it into a numerical feature. This sentiment is combined with technical indicators such as moving averages, volatility, and momentum. A Random Forest classifier predicts the direction of stock movement, while a regression model estimates the magnitude of the move. The system also includes a feedback loop that retrains the model using historical prediction outcomes, improving performance over time.
+
+The project uses Hugging Face Transformers to import FinBERT for financial sentiment analysis. Machine learning models such as RandomForestClassifier and RandomForestRegressor are imported from scikit-learn for prediction tasks. Pandas and NumPy are used for data processing, while yfinance is used to fetch market data. FastAPI is used to expose prediction APIs, and joblib is used to persist trained models.
+
+I selected FinBERT over general NLP models because it is specifically trained on financial text, improving sentiment accuracy. For prediction, I used Random Forest models due to their ability to capture non-linear relationships while remaining robust and interpretable. I avoided deep learning models like LSTM due to data limitations and complexity. The system combines engineered features with sentiment signals and includes a feedback loop to retrain models using real outcomes, making it closer to a production-grade ML pipeline.
